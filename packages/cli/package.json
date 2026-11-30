@@ -1,6 +1,7 @@
 {
   "name": "ledring",
   "version": "0.2.0-beta.0",
+  "mcpName": "io.github.FelixFangX/ledring",
   "description": "See where agent runs split, and which steps left the instruction.",
   "license": "MIT",
   "author": "Felix Fang",

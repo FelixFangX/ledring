@@ -20,6 +20,7 @@ describe("ledring beta package", () => {
   let manifest: {
     name: string;
     version: string;
+    mcpName?: string;
     license?: string;
     bin?: { ledring?: string };
     engines?: { node?: string };
@@ -53,6 +54,7 @@ describe("ledring beta package", () => {
   it("packs a public ledring manifest with no workspace dependencies", () => {
     expect(manifest.name).toBe("ledring");
     expect(manifest.version).toBe("0.2.0-beta.0");
+    expect(manifest.mcpName).toBe("io.github.FelixFangX/ledring");
     expect(manifest.license).toBe("MIT");
     expect(manifest.engines?.node).toBe(">=20");
     expect(manifest.bin?.ledring).toBe("./dist/bin.js");
@@ -71,6 +73,54 @@ describe("ledring beta package", () => {
     expect(packed).toContain("package/dist/bin.js");
     expect(packed).not.toContain("node_modules/");
     expect(existsSync(join(cliDir, "LICENSE"))).toBe(false);
+  });
+
+  it("keeps root MCP Registry and Glama manifests aligned with the packed CLI", () => {
+    const server = JSON.parse(readFileSync(join(root, "server.json"), "utf8")) as {
+      $schema: string;
+      name: string;
+      title: string;
+      description: string;
+      version: string;
+      websiteUrl: string;
+      repository: { url: string; source: string };
+      packages: Array<{
+        registryType: string;
+        identifier: string;
+        version: string;
+        runtimeHint: string;
+        transport: { type: string };
+        packageArguments: Array<{ type: string; value: string }>;
+        registryBaseUrl: string;
+      }>;
+    };
+    expect(server.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
+    expect(server.name).toBe(manifest.mcpName);
+    expect(server.version).toBe(manifest.version);
+    expect(server.title.length).toBeGreaterThan(0);
+    expect(server.title.length).toBeLessThanOrEqual(100);
+    expect(server.description.length).toBeGreaterThan(0);
+    expect(server.description.length).toBeLessThanOrEqual(100);
+    expect(server.repository).toEqual({ url: "https://github.com/FelixFangX/ledring", source: "github" });
+    expect(server.websiteUrl).toBe("https://ledring.dev");
+    expect(server.packages).toEqual([
+      {
+        registryType: "npm",
+        identifier: manifest.name,
+        version: manifest.version,
+        runtimeHint: "npx",
+        transport: { type: "stdio" },
+        packageArguments: [{ type: "positional", value: "mcp" }],
+        registryBaseUrl: "https://registry.npmjs.org",
+      },
+    ]);
+
+    const glama = JSON.parse(readFileSync(join(root, "glama.json"), "utf8")) as {
+      $schema: string;
+      maintainers: string[];
+    };
+    expect(glama.$schema).toBe("https://glama.ai/mcp/schemas/server.json");
+    expect(glama.maintainers).toEqual(["FelixFangX"]);
   });
 
   it("bundles workspace libraries and leaves the Play bridge external", () => {

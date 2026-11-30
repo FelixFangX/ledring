@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.FelixFangX/ledring",
+  "description": "Read-only MCP server for agent traces: sessions, instruction drift, Red Wall, and branch forks.",
+  "repository": {
+    "url": "https://github.com/FelixFangX/ledring",
+    "source": "github"
+  },
+  "version": "0.2.0-beta.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "ledring",
+      "version": "0.2.0-beta.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "registryBaseUrl": "https://registry.npmjs.org"
+    }
+  ],
+  "title": "LEDRING",
+  "websiteUrl": "https://ledring.dev"
+}
