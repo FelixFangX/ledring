@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](https://github.com/FelixFangX/ledring/blob/main/LICENSE)
 [![CI](https://github.com/FelixFangX/ledring/actions/workflows/ci.yml/badge.svg)](https://github.com/FelixFangX/ledring/actions/workflows/ci.yml)
 
-[Interactive browser Play demo](https://play.ledring.dev/play/) (no install) · [Sample reports](https://play.ledring.dev/) · [GitHub repository](https://github.com/FelixFangX/ledring)
+[Interactive browser Play demo](https://play.ledring.dev/play/) (no install) · [Local `.jsonl` trace dropzone](https://play.ledring.dev/inspect/) (0 bytes uploaded) · [Sample reports](https://play.ledring.dev/) · [GitHub repository](https://github.com/FelixFangX/ledring)
 
 ## Install
 
@@ -20,11 +20,13 @@ This package includes `flowchart`, `instability`, `trust`, `card`, `redwall`, an
 ## Quickstart
 
 ```sh
-ledring flowchart ~/.claude/projects/<project>/ --out report.html
-ledring instability ~/.claude/projects/<project>/
-ledring redwall ~/.claude/projects/<project>/ --fail-on workaround
+npx ledring@beta flowchart                     # auto-discovers latest ~/.claude/projects/ session
+ledring instability                            # or pass explicit paths: ~/.claude/projects/<project>/
+ledring redwall --fail-on workaround
 ledring mcp
 ```
+
+Prefer not to install anything? Drop local `.jsonl` / OTel files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) — parsed 100% locally in your browser (`0 bytes uploaded`).
 
 ```
   SOURCE                 SCHEMA                 VIEWS

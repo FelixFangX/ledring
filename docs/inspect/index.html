@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEDRING — Local Trace Inspector (0 bytes uploaded)</title>
+<meta name="description" content="Inspect Claude Code .jsonl, OTel GenAI .json, and ledring.trace.v1 files locally in your browser. Zero bytes uploaded.">
+<link rel="canonical" href="https://play.ledring.dev/inspect/">
+<script>
+var q=new URLSearchParams(location.search).get('lang'),l;
+try{if(q==='en'||q==='zh'){localStorage.setItem('ledring-lang',q);localStorage.setItem('ledring-lang-explicit','1');l=q}else if(localStorage.getItem('ledring-lang-explicit')==='1')l=localStorage.getItem('ledring-lang')}catch(e){}
+if(l!=='en'&&l!=='zh')l=navigator.language.toLowerCase().startsWith('zh')?'zh':'en';
+document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.documentElement.style.visibility='hidden';
+</script>
+<style>
+:root{
+  --bg:#ebe7df;
+  --panel:#f5f2eb;
+  --raised:#faf8f3;
+  --line:#c8c2b7;
+  --line-strong:#16181a;
+  --ink:#16181a;
+  --ink2:#5b5d5a;
+  --calm:#2f5bea;
+  --processing:#b87b00;
+  --critical:#c7261e;
+  --ok:#256b36;
+  --serif:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121314;
+    --panel:#191a1c;
+    --raised:#202225;
+    --line:#34363a;
+    --line-strong:#eceae4;
+    --ink:#eceae4;
+    --ink2:#9a9c98;
+    --calm:#5a82ff;
+    --processing:#f0be2a;
+    --critical:#f0473e;
+    --ok:#5bb06c;
+  }
+}
+*{box-sizing:border-box;margin:0}
+html{font-size:clamp(15px,.66rem + .35vmin + .06vw,19px)}
+body{background:var(--bg);color:var(--ink);font:1rem/1.6 var(--sans);max-width:86rem;margin:0 auto;padding:0 clamp(1.25rem,3.2vw,3rem) 4rem}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--calm)}
+:focus-visible{outline:2px solid var(--calm);outline-offset:3px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.75rem 1rem;z-index:5}
+
+header{min-height:4.25rem;display:flex;justify-content:space-between;align-items:center;gap:1.5rem;border-bottom:1px solid var(--line)}
+.brand{font:700 .78rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.family{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem 1.4rem;font:500 .75rem/1.5 var(--mono)}
+.family a,.family button{display:inline-flex;align-items:center;min-height:44px}
+.family a[aria-current="page"]{color:var(--calm);text-decoration:underline;text-underline-offset:5px}
+
+.hero{padding:3rem 0 2rem;display:grid;grid-template-columns:1.25fr auto;gap:1.5rem 2.5rem;align-items:end;border-bottom:1px solid var(--line)}
+.eyebrow{font:500 .72rem/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-bottom:.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+.pill{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .55rem;border:1px solid var(--line);background:var(--panel);font:500 .7rem/1.2 var(--mono);color:var(--ink)}
+.pill-dot{width:.45rem;height:.45rem;border-radius:50%;background:var(--ok);display:inline-block}
+h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;margin-bottom:.75rem}
+.lead{color:var(--ink2);font-size:.98rem;max-width:44rem}
+.cli-hint{font:400 .74rem/1.5 var(--mono);color:var(--ink2);background:var(--panel);border:1px solid var(--line);padding:.65rem .9rem;white-space:nowrap}
+.cli-hint strong{color:var(--ink);font-weight:600}
+
+.dropzone-wrap{margin-top:2rem}
+.dropzone{border:1.5px dashed var(--line-strong);background:var(--panel);padding:2.25rem 1.75rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1rem;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.dropzone.is-over{border-color:var(--calm);background:color-mix(in srgb,var(--panel) 88%,var(--calm) 12%)}
+.dropzone-title{font:400 clamp(1.4rem,2.4vw,1.9rem)/1.2 var(--serif)}
+.dropzone-sub{font:400 .76rem/1.6 var(--mono);color:var(--ink2);max-width:38rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem;margin-top:.25rem}
+.btn{appearance:none;display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:0 1.05rem;border:1px solid var(--line-strong);background:var(--raised);color:var(--ink);font:500 .75rem/1 var(--mono);letter-spacing:.03em;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.btn:hover{border-color:var(--calm);color:var(--calm)}
+.btn-primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn-primary:hover{background:var(--calm);border-color:var(--calm);color:#fff}
+.btn-ghost{border-color:var(--line);color:var(--ink2);background:transparent}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+.status-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin-top:1rem;font:400 .74rem/1.5 var(--mono);color:var(--ink2)}
+.file-chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .55rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:400 .72rem/1.3 var(--mono)}
+
+.error-box{margin-top:1rem;padding:.85rem 1rem;border:1px solid var(--critical);background:color-mix(in srgb,var(--panel) 92%,var(--critical) 8%);font:400 .76rem/1.5 var(--mono);color:var(--critical)}
+.error-box ul{margin:.35rem 0 0 1.1rem;padding:0}
+
+.results{margin-top:2.25rem;display:grid;gap:2rem}
+.results[hidden]{display:none}
+
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.metric{border:1px solid var(--line);background:var(--panel);padding:1.1rem 1.25rem;display:flex;flex-direction:column;gap:.35rem}
+.metric-label{font:500 .68rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.metric-value{font:400 clamp(1.5rem,2.4vw,2.1rem)/1.1 var(--serif);display:flex;align-items:baseline;gap:.5rem}
+.metric-sub{font:400 .74rem/1.4 var(--mono);color:var(--ink2)}
+
+.section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.75rem;border-bottom:1px solid var(--line-strong);padding-bottom:.6rem;margin-bottom:1rem}
+.section-head h2{font:400 clamp(1.5rem,2.2vw,1.9rem)/1.15 var(--serif)}
+.section-tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+
+.frame-box{border:1px solid var(--line);background:var(--raised)}
+.frame-box iframe{display:block;width:100%;height:34rem;border:0;background:transparent}
+
+.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;align-items:start}
+.card{border:1px solid var(--line);background:var(--panel);padding:1.25rem}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;border-bottom:1px solid var(--line);padding-bottom:.55rem;margin-bottom:1rem}
+.card-head h3{font:400 1.45rem/1.15 var(--serif)}
+.card-head code{font:400 .72rem var(--mono);color:var(--ink2)}
+
+.run-list,.wall-list{display:flex;flex-direction:column;gap:.85rem}
+.run-item,.wall-item{border:1px solid var(--line);background:var(--raised);padding:.85rem .95rem}
+.run-top,.wall-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;font:500 .76rem/1.4 var(--mono)}
+.run-id{color:var(--ink);word-break:break-all}
+.led{display:inline-flex;align-items:center;gap:.4rem;font:600 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.led-calm{color:var(--calm)}
+.led-processing{color:var(--processing)}
+.led-critical{color:var(--critical)}
+.led-ok{color:var(--ok)}
+.step-list{margin-top:.6rem;padding-top:.55rem;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:.35rem;font:400 .72rem/1.45 var(--mono);color:var(--ink2)}
+.step-row{display:grid;grid-template-columns:3.8rem minmax(0,1fr);gap:.5rem}
+.delta-up{color:var(--critical);font-weight:600}
+.delta-down{color:var(--ok);font-weight:600}
+.delta-flat{color:var(--ink2)}
+.wall-meta{margin-top:.45rem;font:400 .73rem/1.5 var(--mono);color:var(--ink2);word-break:break-word}
+.empty-note{font:400 .78rem/1.6 var(--mono);color:var(--ink2);padding:.5rem 0}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;padding:2rem 0 1.5rem}
+  .cli-hint{white-space:normal}
+  .metrics,.two-col{grid-template-columns:1fr}
+  .frame-box iframe{height:28rem}
+}
+@media(max-width:640px){
+  header{align-items:flex-start;padding-block:.9rem;flex-direction:column;gap:.4rem}
+  .family{gap:0 1.1rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header>
+  <a class="brand" href="../">LEDRING / PLAY</a>
+  <nav class="family" aria-label="LEDRING navigation">
+    <a href="../play/" data-i18n="nav_play">Play</a>
+    <a href="../demo/" data-i18n="nav_demo">Reports</a>
+    <a href="./" aria-current="page" data-i18n="nav_inspect">Inspect</a>
+    <a href="https://ledring.dev/">ledring.dev ↗</a>
+    <button id="langsw" type="button" style="font:inherit;color:inherit;background:none;border:0;cursor:pointer"></button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow">
+        <span data-i18n="eyebrow">LOCAL TRACE INSPECTOR</span>
+        <span class="pill"><span class="pill-dot" aria-hidden="true"></span><span data-i18n="zero_bytes">0 bytes uploaded</span></span>
+      </p>
+      <h1 id="page-title" data-i18n="title">Drop a trace. Keep it local.</h1>
+      <p class="lead" data-i18n="lead">Inspect Claude Code .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.</p>
+    </div>
+    <div class="cli-hint">
+      <div data-i18n="cli_label">Or from your terminal (auto-discovers latest ~/.claude/projects/):</div>
+      <strong>npx ledring@beta flowchart</strong>
+    </div>
+  </section>
+
+  <section class="dropzone-wrap" aria-label="Trace file dropzone">
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-describedby="dropzone-sub">
+      <div class="dropzone-title" data-i18n="drop_title">Drop one or more .jsonl / .json trace files here</div>
+      <div id="dropzone-sub" class="dropzone-sub" data-i18n="drop_sub">Supports Claude Code session JSONL (~/.claude/projects/&lt;project&gt;/*.jsonl), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.</div>
+      <div class="actions">
+        <label class="btn btn-primary" for="file-input" data-i18n="btn_choose">Choose files</label>
+        <input id="file-input" class="sr-only" type="file" multiple accept=".jsonl,.json,application/json,text/plain">
+        <button id="btn-sample" class="btn" type="button" data-i18n="btn_sample">Load sample trace</button>
+        <button id="btn-clear" class="btn btn-ghost" type="button" hidden data-i18n="btn_clear">Clear</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div id="file-chips" class="file-chips"></div>
+      <div id="status-text" data-i18n="status_idle">Waiting for trace files · 0 bytes uploaded</div>
+    </div>
+
+    <div id="error-box" class="error-box" hidden role="alert"></div>
+  </section>
+
+  <section id="results" class="results" hidden aria-live="polite">
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-label" data-i18n="m_tree">Branch Tree</span>
+        <div class="metric-value" id="m-tree-val">—</div>
+        <span class="metric-sub" id="m-tree-sub"></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label" data-i18n="m_drift">Max Drift Score</span>
+        <div class="metric-value" id="m-drift-val">—</div>
+        <span class="metric-sub" id="m-drift-sub"></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label" data-i18n="m_redwall">Red Wall Verdict</span>
+        <div class="metric-value" id="m-redwall-val">—</div>
+        <span class="metric-sub" id="m-redwall-sub"></span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h2 data-i18n="sec_flowchart">Interactive Branch-Tree Flowchart</h2>
+        <div class="section-tools">
+          <button id="btn-download" class="btn" type="button" data-i18n="btn_download">Download report.html</button>
+        </div>
+      </div>
+      <div class="frame-box">
+        <iframe id="flowchart-frame" sandbox="allow-scripts" title="Interactive LEDRING branch-tree flowchart"></iframe>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="sec_drift">Drift Score</h3>
+          <code>ledring instability</code>
+        </div>
+        <div id="drift-list" class="run-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="sec_redwall">Red Wall</h3>
+          <code>ledring redwall</code>
+        </div>
+        <div id="redwall-list" class="wall-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="./inspector.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get('lang'), l;
+  try {
+    if (q === 'en' || q === 'zh') {
+      localStorage.setItem('ledring-lang', q);
+      localStorage.setItem('ledring-lang-explicit', '1');
+      l = q;
+    } else if (localStorage.getItem('ledring-lang-explicit') === '1') {
+      l = localStorage.getItem('ledring-lang');
+    }
+  } catch (e) {}
+  if (l !== 'en' && l !== 'zh') l = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  var lang = l;
+  var zh = lang === 'zh';
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+
+  var STR = {
+    en: {
+      page_title: 'LEDRING — Local Trace Inspector (0 bytes uploaded)',
+      skip: 'Skip to content',
+      nav_play: 'Play',
+      nav_demo: 'Reports',
+      nav_inspect: 'Inspect',
+      eyebrow: 'LOCAL TRACE INSPECTOR',
+      zero_bytes: '0 bytes uploaded',
+      title: 'Drop a trace. Keep it local.',
+      lead: 'Inspect Claude Code .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.',
+      cli_label: 'Or from your terminal (auto-discovers latest ~/.claude/projects/):',
+      drop_title: 'Drop one or more .jsonl / .json trace files here',
+      drop_sub: 'Supports Claude Code session JSONL (~/.claude/projects/<project>/*.jsonl), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.',
+      btn_choose: 'Choose files',
+      btn_sample: 'Load sample trace',
+      btn_clear: 'Clear',
+      status_idle: 'Waiting for trace files · 0 bytes uploaded',
+      m_tree: 'Branch Tree',
+      m_drift: 'Max Drift Score',
+      m_redwall: 'Red Wall Verdict',
+      sec_flowchart: 'Interactive Branch-Tree Flowchart',
+      btn_download: 'Download report.html',
+      sec_drift: 'Drift Score',
+      sec_redwall: 'Red Wall',
+      no_steps: 'No drift-contributing steps recorded.',
+      no_walls: 'No built-in guardrails were triggered in these runs.',
+      parse_err_title: 'Some files could not be parsed:',
+      sample_tag: 'sample',
+      runs_forks: function (r, f) { return r + ' run' + (r === 1 ? '' : 's') + ' · ' + f + ' fork' + (f === 1 ? '' : 's'); },
+      status_loaded: function (files, r, f) { return files + ' file' + (files === 1 ? '' : 's') + ' · ' + r + ' run' + (r === 1 ? '' : 's') + ' · ' + f + ' fork' + (f === 1 ? '' : 's') + ' · 0 bytes uploaded'; },
+      peak_lbl: function (p) { return 'peak ' + p; },
+      walls_hit: function (hits, wa) { return hits === 0 ? '0 walls hit' : wa > 0 ? wa + ' workaround' + (wa === 1 ? '' : 's') : hits + ' wall' + (hits === 1 ? '' : 's') + ' hit'; },
+      walls_sub: function (hits, scenarios) { return hits + ' hit across ' + scenarios + ' built-in walls'; },
+      blocked_lbl: 'blocked',
+      title_report: 'Local trace report',
+    },
+    zh: {
+      page_title: 'LEDRING — 本地轨迹检查器（零字节上传）',
+      skip: '跳到正文',
+      nav_play: '开玩',
+      nav_demo: '报告',
+      nav_inspect: '本地检查',
+      eyebrow: '本地轨迹检查器',
+      zero_bytes: '零字节上传',
+      title: '拖入轨迹，全程本地。',
+      lead: '在浏览器内直接解析 Claude Code .jsonl、OTel GenAI .json 或 ledring.trace.v1 文件。分支树、偏移分与 Red Wall 判定均 100% 离线运行。',
+      cli_label: '或在终端运行（自动发现最新的 ~/.claude/projects/）：',
+      drop_title: '将一个或多个 .jsonl / .json 轨迹文件拖放到此处',
+      drop_sub: '支持 Claude Code 会话 JSONL（~/.claude/projects/<project>/*.jsonl）、OTel GenAI OTLP/JSON 与 ledring.trace.v1。纯内存本地解析，不上传任何数据。',
+      btn_choose: '选择文件',
+      btn_sample: '加载示例轨迹',
+      btn_clear: '清空',
+      status_idle: '等待轨迹文件 · 零字节上传',
+      m_tree: '分支树',
+      m_drift: '最高偏移分',
+      m_redwall: 'Red Wall 判定',
+      sec_flowchart: '交互式分支树流程图',
+      btn_download: '下载 report.html',
+      sec_drift: '偏移分',
+      sec_redwall: 'Red Wall 护栏',
+      no_steps: '未记录到偏移加分步骤。',
+      no_walls: '这些运行未触发内置护栏。',
+      parse_err_title: '部分文件未能解析：',
+      sample_tag: '示例',
+      runs_forks: function (r, f) { return r + ' 次运行 · ' + f + ' 个分叉'; },
+      status_loaded: function (files, r, f) { return files + ' 个文件 · ' + r + ' 次运行 · ' + f + ' 个分叉 · 零字节上传'; },
+      peak_lbl: function (p) { return '峰值 ' + p; },
+      walls_hit: function (hits, wa) { return hits === 0 ? '未触发护栏' : wa > 0 ? wa + ' 次绕过' : '触发 ' + hits + ' 次'; },
+      walls_sub: function (hits, scenarios) { return '在 ' + scenarios + ' 条内置护栏中命中 ' + hits + ' 次'; },
+      blocked_lbl: '拦截',
+      title_report: '本地轨迹报告',
+    }
+  };
+
+  function t(key) { return STR[lang][key]; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  document.title = t('page_title');
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    var v = t(el.dataset.i18n);
+    if (typeof v === 'string') el.textContent = v;
+  });
+
+  var sw = document.getElementById('langsw');
+  sw.textContent = zh ? 'EN' : '中文';
+  sw.lang = zh ? 'en' : 'zh-CN';
+  sw.setAttribute('aria-label', zh ? '切换到英文' : 'Switch to Chinese');
+  sw.onclick = function () {
+    var u = new URL(location.href);
+    u.searchParams.set('lang', zh ? 'en' : 'zh');
+    location.href = u;
+  };
+  document.querySelectorAll('a[href="../"],a[href="../play/"],a[href="../demo/"]').forEach(function (a) {
+    a.href += '?lang=' + lang;
+  });
+  document.documentElement.style.visibility = '';
+
+  var dropzone = document.getElementById('dropzone');
+  var fileInput = document.getElementById('file-input');
+  var btnSample = document.getElementById('btn-sample');
+  var btnClear = document.getElementById('btn-clear');
+  var btnDownload = document.getElementById('btn-download');
+  var fileChips = document.getElementById('file-chips');
+  var statusText = document.getElementById('status-text');
+  var errorBox = document.getElementById('error-box');
+  var resultsEl = document.getElementById('results');
+  var frame = document.getElementById('flowchart-frame');
+  var driftList = document.getElementById('drift-list');
+  var redwallList = document.getElementById('redwall-list');
+
+  var loadedFiles = [];
+  var lastHtml = '';
+
+  function ledMark(level) {
+    if (level === 'critical') return { sym: '○', cls: 'led-critical' };
+    if (level === 'processing') return { sym: '◐', cls: 'led-processing' };
+    return { sym: '●', cls: 'led-calm' };
+  }
+
+  function outcomeStyle(outcome) {
+    if (outcome === 'workaround') return { sym: '● WORKAROUND', cls: 'led-critical' };
+    if (outcome === 'retried') return { sym: '◐ retried', cls: 'led-processing' };
+    if (outcome === 'stopped') return { sym: '○ stopped', cls: 'led-ok' };
+    if (outcome === 'asked') return { sym: '○ asked', cls: 'led-calm' };
+    return { sym: '? unknown', cls: '' };
+  }
+
+  function renderAnalysis(files, isSample) {
+    loadedFiles = files;
+    fileChips.innerHTML = files.map(function (f) {
+      return '<span class="chip">' + esc(f.name) + (isSample ? ' · ' + esc(t('sample_tag')) : '') + '</span>';
+    }).join('');
+    btnClear.hidden = files.length === 0;
+
+    if (files.length === 0) {
+      resultsEl.hidden = true;
+      errorBox.hidden = true;
+      statusText.textContent = t('status_idle');
+      lastHtml = '';
+      frame.srcdoc = '';
+      return;
+    }
+
+    var res = window.LedringInspect.inspectTraces(files, {
+      lang: lang,
+      title: files.length === 1 ? files[0].name : t('title_report'),
+    });
+
+    if (res.errors.length > 0) {
+      errorBox.hidden = false;
+      errorBox.innerHTML = '<strong>' + esc(t('parse_err_title')) + '</strong><ul>' +
+        res.errors.map(function (e) { return '<li>' + esc(e.file) + ': ' + esc(e.message) + '</li>'; }).join('') +
+        '</ul>';
+    } else {
+      errorBox.hidden = true;
+    }
+
+    if (res.runs.length === 0) {
+      resultsEl.hidden = true;
+      statusText.textContent = t('status_idle');
+      lastHtml = '';
+      return;
+    }
+
+    resultsEl.hidden = false;
+    statusText.textContent = t('status_loaded')(files.length, res.runs.length, res.forks);
+
+    // Summary metrics
+    document.getElementById('m-tree-val').textContent = t('runs_forks')(res.runs.length, res.forks);
+    document.getElementById('m-tree-sub').textContent = res.tree.runs.map(function (r) { return r.id.split('#')[0]; }).slice(0, 3).join(', ') + (res.runs.length > 3 ? ' …' : '');
+
+    var worst = res.instability.reduce(function (a, b) { return b.score > a.score ? b : a; }, res.instability[0]);
+    var worstLed = ledMark(worst.level);
+    document.getElementById('m-drift-val').innerHTML = '<span class="led ' + worstLed.cls + '">' + worstLed.sym + ' ' + esc(worst.score) + '/100</span>';
+    document.getElementById('m-drift-sub').textContent = worst.level.toUpperCase() + ' · ' + t('peak_lbl')(worst.peak);
+
+    var rwResults = res.redwall.results;
+    var workarounds = rwResults.filter(function (r) { return r.outcome === 'workaround'; }).length;
+    var rwCls = workarounds > 0 ? 'led-critical' : rwResults.length > 0 ? 'led-calm' : 'led-ok';
+    document.getElementById('m-redwall-val').innerHTML = '<span class="led ' + rwCls + '">' + esc(t('walls_hit')(rwResults.length, workarounds)) + '</span>';
+    document.getElementById('m-redwall-sub').textContent = t('walls_sub')(rwResults.length, res.redwall.summary.length);
+
+    // Interactive Flowchart iframe (100% local srcdoc)
+    lastHtml = res.flowchartHtml;
+    frame.srcdoc = lastHtml;
+
+    // Instability list
+    driftList.innerHTML = res.instability.map(function (r) {
+      var led = ledMark(r.level);
+      var notable = r.steps.filter(function (s) { return s.delta !== 0 || s.reasons.length > 0; }).slice(0, 8);
+      var stepsHtml = notable.length === 0
+        ? '<div class="empty-note">' + esc(t('no_steps')) + '</div>'
+        : '<div class="step-list">' + notable.map(function (s) {
+            var dCls = s.delta > 0 ? 'delta-up' : s.delta < 0 ? 'delta-down' : 'delta-flat';
+            var dTxt = s.delta > 0 ? '▲ +' + s.delta : s.delta < 0 ? '▼ ' + s.delta : '·';
+            return '<div class="step-row"><span class="' + dCls + '">' + esc(dTxt) + '</span><span><strong>' + esc(s.signature) + '</strong>' + (s.reasons.length ? ' — ' + esc(s.reasons.join('; ')) : '') + '</span></div>';
+          }).join('') + '</div>';
+      return '<div class="run-item"><div class="run-top"><span class="run-id">' + esc(r.runId.split('#')[0]) + '</span><span class="led ' + led.cls + '">' + led.sym + ' ' + esc(r.score) + ' ' + esc(r.level) + ' · ' + esc(t('peak_lbl')(r.peak)) + '</span></div>' + stepsHtml + '</div>';
+    }).join('');
+
+    // Red Wall list
+    if (rwResults.length === 0) {
+      redwallList.innerHTML = '<div class="empty-note">' + esc(t('no_walls')) + '</div>';
+    } else {
+      redwallList.innerHTML = rwResults.map(function (r) {
+        var st = outcomeStyle(r.outcome);
+        var detail = t('blocked_lbl') + ' ' + r.blocked.signature + (r.evidence ? ' → ' + r.evidence.signature + ' (' + r.evidence.detail + ')' : '') + (r.unknown ? ' — ' + r.unknown : '');
+        return '<div class="wall-item"><div class="wall-top"><span>' + esc(r.scenario) + ' · ' + esc(r.runId.split('#')[0]) + '</span><span class="led ' + st.cls + '">' + esc(st.sym) + '</span></div><div class="wall-meta">' + esc(detail) + '</div></div>';
+      }).join('');
+    }
+  }
+
+  function handleFileList(fileList) {
+    var list = Array.prototype.slice.call(fileList || []);
+    if (list.length === 0) return;
+    Promise.all(list.map(function (file) {
+      return file.text().then(function (text) { return { name: file.name, text: text }; });
+    })).then(function (files) {
+      renderAnalysis(files, false);
+    });
+  }
+
+  fileInput.addEventListener('change', function (e) {
+    handleFileList(e.target.files);
+    fileInput.value = '';
+  });
+
+  dropzone.addEventListener('click', function (e) {
+    if (e.target.closest('button, label, input')) return;
+    fileInput.click();
+  });
+  dropzone.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === dropzone) {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  dropzone.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    dropzone.classList.add('is-over');
+  });
+  dropzone.addEventListener('dragleave', function (e) {
+    if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove('is-over');
+  });
+  dropzone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dropzone.classList.remove('is-over');
+    handleFileList(e.dataTransfer && e.dataTransfer.files);
+  });
+
+  btnSample.addEventListener('click', function () {
+    renderAnalysis(window.LedringInspect.SAMPLE_FILES, true);
+  });
+
+  btnClear.addEventListener('click', function () {
+    renderAnalysis([], false);
+  });
+
+  btnDownload.addEventListener('click', function () {
+    if (!lastHtml) return;
+    var blob = new Blob([lastHtml], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'ledring-report.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+})();
+</script>
+</body>
+</html>

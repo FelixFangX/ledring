@@ -34,7 +34,7 @@ const LAYOUT = new Set([
   "flex-basis",
 ]);
 
-const FILES = ["packages/play-web/index.html", "docs/play/index.html"];
+const FILES = ["packages/play-web/index.html", "docs/play/index.html", "docs/inspect/index.html"];
 
 /** @param {string} css @param {string} file */
 export function motionViolations(css, file) {

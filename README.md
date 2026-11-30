@@ -11,9 +11,9 @@ Same task, several agent runs, and no picture of where they split or which steps
 
 [![LEDRING Play: CX-417 builds one page](docs/assets/play.gif)](https://play.ledring.dev/play/)
 
-[Play](https://play.ledring.dev/play/) · [Sample reports](https://play.ledring.dev/)
+[Play](https://play.ledring.dev/play/) · [Inspect local traces](https://play.ledring.dev/inspect/) (0 bytes uploaded) · [Sample reports](https://play.ledring.dev/)
 
-The demo runs in the browser. No install.
+The demo and local `.jsonl` trace dropzone run in the browser. No install, zero upload.
 
 ```sh
 npm install -g ledring@beta
@@ -45,12 +45,15 @@ Open [play.ledring.dev/play/](https://play.ledring.dev/play/) and press **▶ St
 
 ## Install
 
-The command above is the only install. It tracks the npm `beta` dist-tag (`0.2.0-beta.0` today). It does not install `latest`.
+The command above is the only install. It tracks the npm `beta` dist-tag (`0.2.0-beta.1` today). It does not install `latest`.
 
 ```sh
-ledring flowchart ~/.claude/projects/<project>/ --out report.html
-ledring instability ~/.claude/projects/<project>/
+npx ledring@beta flowchart
+ledring instability
+ledring redwall --fail-on workaround
 ```
+
+When `<traces...>` is omitted on `flowchart`, `instability`, `redwall`, or `inspect`, LEDRING auto-discovers the most recently modified project under `~/.claude/projects/` (or `$LEDRING_CLAUDE_DIR`). You can also pass explicit files or directories (`ledring flowchart ~/.claude/projects/<project>/ --out report.html`) or drop local `.jsonl` / OTel files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) with zero bytes uploaded.
 
 `flowchart` prints `Wrote report.html — N runs, M forks`. Claude Code keeps sessions in `~/.claude/projects/<project>/<session>.jsonl`.
 
