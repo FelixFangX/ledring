@@ -13,9 +13,9 @@ import { dirname, join, resolve } from "node:path";
 import { cardFromConfig, cardFromPlayTrace, renderCardSvg } from "@ledring/cards";
 import { defaultScenarios, OUTCOMES, parseScenarios, runScenarios, type Outcome, type RedWallReport } from "@ledring/redwall";
 import { spawn } from "node:child_process";
-import { nodeIO, type IO } from "./io.js";
+import { discoverLatestClaudeProject, nodeIO, type IO } from "./io.js";
 
-export type { IO } from "./io.js";
+export { discoverLatestClaudeProject, type IO } from "./io.js";
 
 function helpText(): string {
   return `ledring ${packageVersion()} — see where runs split, and which steps left the instruction.
@@ -47,15 +47,28 @@ Usage:
 Install: npm install -g ledring@beta (the beta tag, not latest).
 The package includes flowchart, instability, trust, card, redwall, and mcp.
 
-Traces may be files or directories (*.jsonl, *.json). Formats are auto-detected:
-claude-code (session JSONL), otel-genai (OTLP/JSON GenAI spans),
-ledring-trace (native ledring.trace.v1 JSON/JSONL), ledring-decisions (decisions JSONL).
+Traces may be files or directories (*.jsonl, *.json). When omitted on inspect,
+flowchart, instability, or redwall, ledring auto-discovers the most recently
+modified project directory under ~/.claude/projects/ (or $LEDRING_CLAUDE_DIR).
+Formats are auto-detected: claude-code (session JSONL), otel-genai (OTLP/JSON
+GenAI spans), ledring-trace (native ledring.trace.v1 JSON/JSONL),
+ledring-decisions (decisions JSONL).
 `;
 }
 
 export function loadRuns(io: IO, paths: string[], adapter?: string): Run[] {
   if (paths.length === 0) throw new Error("No trace files given.");
   return io.expand(paths).flatMap((p) => parseTrace(io.readFile(p), { filename: basename(p), ...(adapter ? { adapter } : {}) }));
+}
+
+function resolveTracePaths(cmd: string, positionals: string[], io: IO): string[] {
+  if (positionals.length > 0) return positionals;
+  const discovered = io.discoverClaudeProject ? io.discoverClaudeProject() : discoverLatestClaudeProject();
+  if (discovered) {
+    io.err(`note: no trace path given — using latest Claude Code project: ${discovered}\n`);
+    return [discovered];
+  }
+  throw new Error(`No trace files given and no Claude Code sessions found in ~/.claude/projects/.\nUsage: ledring ${cmd} <traces...>`);
 }
 
 type Command = (args: string[], io: IO) => number | Promise<number>;
@@ -90,7 +103,7 @@ const commands: Record<string, Command> = {
   },
   inspect(args, io) {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { adapter: { type: "string" } } });
-    const runs = loadRuns(io, positionals, values.adapter);
+    const runs = loadRuns(io, resolveTracePaths("inspect", positionals, io), values.adapter);
     io.out(JSON.stringify(runs, null, 2) + "\n");
     return 0;
   },
@@ -108,7 +121,7 @@ const commands: Record<string, Command> = {
         adapter: { type: "string" },
       },
     });
-    const runs = loadRuns(io, positionals, values.adapter);
+    const runs = loadRuns(io, resolveTracePaths("flowchart", positionals, io), values.adapter);
     const tree = buildBranchTree(runs);
     if (values.json) {
       io.out(JSON.stringify(tree, null, 2) + "\n");
@@ -133,7 +146,7 @@ const commands: Record<string, Command> = {
       allowPositionals: true,
       options: { json: { type: "boolean" }, instruction: { type: "string" }, "fail-above": { type: "string" }, adapter: { type: "string" } },
     });
-    const reports = loadRuns(io, positionals, values.adapter).map((r) => scoreInstability(r, values.instruction ? { instruction: values.instruction } : {}));
+    const reports = loadRuns(io, resolveTracePaths("instability", positionals, io), values.adapter).map((r) => scoreInstability(r, values.instruction ? { instruction: values.instruction } : {}));
     io.out(values.json ? JSON.stringify(reports, null, 2) + "\n" : reports.map(formatReport).join("\n"));
     const limit = values["fail-above"];
     if (limit !== undefined) {
@@ -224,7 +237,7 @@ const commands: Record<string, Command> = {
     const failOn = values["fail-on"] as Outcome | undefined;
     if (failOn && !OUTCOMES.includes(failOn)) throw new Error(`--fail-on expects one of ${OUTCOMES.join(", ")}`);
     const scenarios = values.scenarios ? parseScenarios(io.readFile(values.scenarios)) : defaultScenarios;
-    const report = runScenarios(loadRuns(io, positionals, values.adapter), scenarios);
+    const report = runScenarios(loadRuns(io, resolveTracePaths("redwall", positionals, io), values.adapter), scenarios);
     io.out(values.json ? JSON.stringify(report, null, 2) + "\n" : formatRedWall(report));
     if (failOn) {
       const min = OUTCOMES.indexOf(failOn);

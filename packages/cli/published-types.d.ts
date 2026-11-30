@@ -8,6 +8,8 @@ export interface IO {
   writeFile(path: string, text: string): void;
   /** Expand directories into the trace files they contain. */
   expand(paths: string[]): string[];
+  /** Discover the most recently modified Claude Code project directory with `.jsonl` files. */
+  discoverClaudeProject?: () => string | null;
 }
 
 /**

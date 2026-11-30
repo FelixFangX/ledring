@@ -3,6 +3,7 @@
   <url><loc>https://play.ledring.dev/</loc></url>
   <url><loc>https://play.ledring.dev/play/</loc></url>
   <url><loc>https://play.ledring.dev/demo/</loc></url>
+  <url><loc>https://play.ledring.dev/inspect/</loc></url>
   <url><loc>https://play.ledring.dev/examples/claude-code.html</loc></url>
   <url><loc>https://play.ledring.dev/examples/claude-code-zh.html</loc></url>
   <url><loc>https://play.ledring.dev/examples/otel-genai.html</loc></url>
