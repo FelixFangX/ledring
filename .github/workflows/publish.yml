@@ -1,0 +1,60 @@
+name: Publish (OIDC)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: "Publish ledring CLI to npm via OIDC Trusted Publishing"
+        type: boolean
+        default: false
+      publish_mcp:
+        description: "Publish server.json to Official MCP Registry via GitHub OIDC"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        if: github.event_name == 'release' || inputs.publish_npm
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'release' || inputs.publish_npm
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Build CLI bundle
+        if: github.event_name == 'release' || inputs.publish_npm
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter ledring... build
+
+      - name: Publish ledring CLI to npm (OIDC Trusted Publishing — no token / no 2FA)
+        if: github.event_name == 'release' || inputs.publish_npm
+        working-directory: packages/cli
+        run: |
+          npm install -g npm@latest
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="latest"
+          if [[ "$VERSION" == *-* ]]; then TAG="beta"; fi
+          npm publish --tag "$TAG" --provenance --access public
+
+      - name: Publish to Official MCP Registry (GitHub OIDC)
+        if: github.event_name == 'release' || inputs.publish_mcp
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
