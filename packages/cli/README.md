@@ -13,7 +13,7 @@
 npm install -g ledring@beta
 ```
 
-Requires **Node ≥ 20**. Uses the `beta` dist-tag (`0.2.0-beta.0`), not `latest`.
+Requires **Node ≥ 20**. Uses the `beta` dist-tag (`0.2.0-beta.1`), not `latest`.
 
 This package includes `flowchart`, `instability`, `trust`, `card`, `redwall`, and the read-only `mcp` server. It does **not** include Playwright or the local Play bridge (`ledring play` stays in the [source checkout](https://github.com/FelixFangX/ledring/blob/main/docs/beta.md)).
 

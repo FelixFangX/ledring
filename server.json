@@ -6,12 +6,12 @@
     "url": "https://github.com/FelixFangX/ledring",
     "source": "github"
   },
-  "version": "0.2.0-beta.0",
+  "version": "0.2.0-beta.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "ledring",
-      "version": "0.2.0-beta.0",
+      "version": "0.2.0-beta.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

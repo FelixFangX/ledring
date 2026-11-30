@@ -53,7 +53,7 @@ describe("ledring beta package", () => {
 
   it("packs a public ledring manifest with no workspace dependencies", () => {
     expect(manifest.name).toBe("ledring");
-    expect(manifest.version).toBe("0.2.0-beta.0");
+    expect(manifest.version).toBe("0.2.0-beta.1");
     expect(manifest.mcpName).toBe("io.github.FelixFangX/ledring");
     expect(manifest.license).toBe("MIT");
     expect(manifest.engines?.node).toBe(">=20");
