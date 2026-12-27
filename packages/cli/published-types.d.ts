@@ -10,7 +10,20 @@ export interface IO {
   expand(paths: string[]): string[];
   /** Discover the most recently modified Claude Code project directory with `.jsonl` files. */
   discoverClaudeProject?: () => string | null;
+  /** Discover the most recently modified Codex CLI session `.jsonl` file. */
+  discoverCodexSession?: () => string | null;
 }
+
+export interface DiscoveredSession {
+  path: string;
+  latestFile: string;
+  source: "claude-code" | "codex";
+  mtimeMs: number;
+}
+
+export function discoverLatestClaudeProject(baseDir?: string): string | null;
+export function discoverLatestCodexSession(baseDir?: string): string | null;
+export function discoverLatestSession(): DiscoveredSession | null;
 
 /**
  * One normalized run (`ledring.trace.v1`).

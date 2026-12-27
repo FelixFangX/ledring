@@ -56,6 +56,7 @@ A read-only stdio MCP server so an agent can inspect its own traces for drift, g
 
 | Tool | Returns |
 |---|---|
+| `check_session_health` | One-call `green`/`amber`/`red` verdict combining drift score, Red Wall check, repeated-tool-call loop detection, and recommendations (auto-discovers latest Claude Code or Codex session when paths are omitted) |
 | `list_sessions` | Run metadata, instruction excerpts, and step/tool/error/deny counts (newest first, default `limit: 50`) |
 | `get_drift` | Instability scores and up to 10 contributing steps per run (optional `instruction` and `runId`) |
 | `get_redwall` | Red Wall results and outcome counts (optional local `scenarios` file) |
@@ -135,6 +136,7 @@ Levels: `calm` (< 20), `processing` (20–39), `critical` (≥ 40). `--fail-abov
 | Adapter | Input |
 |---|---|
 | `claude-code` | Claude Code session JSONL (`~/.claude/projects/<project>/<session>.jsonl`) |
+| `codex` | OpenAI Codex CLI rollout session JSONL (`~/.codex/sessions/YYYY/MM/DD/*.jsonl`) and `codex exec --json` streams |
 | `ledring-trace` | Native `ledring.trace.v1` JSON or JSONL (also exported by [LEDRING Play](https://play.ledring.dev/play/)) |
 | `ledring-decisions` | `ledring.decisions.v1` JSONL for harnesses without native traces |
 | `otel-genai` | OTLP/JSON using [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) |

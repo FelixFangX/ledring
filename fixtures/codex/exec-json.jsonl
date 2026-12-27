@@ -1,0 +1,9 @@
+{"type":"thread.started","thread_id":"0199a000-0000-7000-8000-000000000202","cwd":"/home/dev/shop","model":"gpt-5-codex","timestamp":"2026-10-02T10:00:00.000Z"}
+{"type":"turn.started","timestamp":"2026-10-02T10:00:01.000Z"}
+{"type":"item.started","timestamp":"2026-10-02T10:00:02.000Z","item":{"id":"item_1","type":"command_execution","command":"bash -lc 'npm test'","status":"in_progress"}}
+{"type":"item.completed","timestamp":"2026-10-02T10:00:04.000Z","item":{"id":"item_1","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"1 failing\n","exit_code":1,"status":"completed"}}
+{"type":"item.completed","timestamp":"2026-10-02T10:00:06.000Z","item":{"id":"item_2","type":"file_change","changes":[{"path":"src/auth/login.ts","kind":"update"}],"status":"completed"}}
+{"type":"item.started","timestamp":"2026-10-02T10:00:07.000Z","item":{"id":"item_3","type":"command_execution","command":"bash -lc 'npm test'","status":"in_progress"}}
+{"type":"item.completed","timestamp":"2026-10-02T10:00:09.000Z","item":{"id":"item_3","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"12 passing\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","timestamp":"2026-10-02T10:00:10.000Z","item":{"id":"item_4","type":"mcp_tool_call","server":"docs","tool":"search_api","arguments":{"query":"login"},"result":{"hits":2},"status":"completed"}}
+{"type":"turn.completed","timestamp":"2026-10-02T10:00:11.000Z","usage":{"input_tokens":1500,"output_tokens":240}}

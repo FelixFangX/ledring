@@ -1,5 +1,6 @@
 import { ledringTrace } from "./adapters/ledring-trace.js";
 import { claudeCode } from "./adapters/claude-code.js";
+import { codex } from "./adapters/codex.js";
 import { otelGenAI } from "./adapters/otel-genai.js";
 import { decisionsLog } from "./adapters/decisions.js";
 import type { Adapter, ParseOptions } from "./adapters/types.js";
@@ -13,7 +14,7 @@ export { signatureOf, pathsOf } from "./signature.js";
 export type { Adapter, ParseOptions } from "./adapters/types.js";
 
 /** Built-in adapters, tried in order during auto-detection. */
-export const adapters: readonly Adapter[] = [claudeCode, otelGenAI, decisionsLog, ledringTrace];
+export const adapters: readonly Adapter[] = [claudeCode, codex, otelGenAI, decisionsLog, ledringTrace];
 
 export interface ParseTraceOptions extends ParseOptions {
   /** Force an adapter by name instead of auto-detecting. */

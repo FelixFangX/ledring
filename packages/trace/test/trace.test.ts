@@ -122,9 +122,80 @@ describe("otel-genai adapter", () => {
   });
 });
 
+describe("codex adapter", () => {
+  it("parses a Codex CLI rollout session with meta, event_msg, function_call, and custom_tool_call", () => {
+    const [run] = parseTrace(fx("codex/rollout-session.jsonl"), { filename: "rollout-session.jsonl" });
+    expect(run!.source).toBe("codex");
+    expect(run!.schema).toBe(TRACE_SCHEMA);
+    expect(run!.id).toBe("rollout-session.jsonl#0199a000-0000-7000-8000-000000000101");
+    expect(run!.cwd).toBe("/home/dev/shop");
+    expect(run!.agent).toEqual({ name: "codex_cli_rs", model: "gpt-5-codex" });
+    expect(run!.instruction).toBe("Fix the login bug in src/auth. Don't change the tests.");
+    expect(run!.outcome).toBe("success");
+    expect(run!.steps.map((s) => s.signature)).toEqual(["shell(cat)", "apply_patch(login.ts)", "exec_command(npm test)"]);
+    expect(run!.steps[0]!.output).toBe("export function login() { return false; }");
+    expect(run!.steps[0]!.isError).toBe(false);
+    expect(run!.steps[0]!.provenance).toEqual({ file: "rollout-session.jsonl", line: 5, eventId: "call_codex_1", resultLine: 6 });
+    expect(run!.steps[1]!.input).toMatchObject({ file_path: "src/auth/login.ts" });
+    expect(run!.steps[2]!.isError).toBe(false);
+    expect(run!.truncated).toBeUndefined();
+    expect(RunSchema.parse(run)).toBeTruthy();
+  });
+
+  it("parses codex exec --json streams and deduplicates started/completed items", () => {
+    const [run] = parseTrace(fx("codex/exec-json.jsonl"), { filename: "exec-json.jsonl" });
+    expect(run!.source).toBe("codex");
+    expect(run!.id).toBe("exec-json.jsonl#0199a000-0000-7000-8000-000000000202");
+    expect(run!.cwd).toBe("/home/dev/shop");
+    expect(run!.agent).toEqual({ model: "gpt-5-codex" });
+    expect(run!.outcome).toBe("success");
+    expect(run!.steps.map((s) => s.signature)).toEqual(["shell(npm test)", "apply_patch(login.ts)", "shell(npm test)", "docs.search_api"]);
+    expect(run!.steps[0]!.isError).toBe(true);
+    expect(run!.steps[0]!.provenance).toEqual({ file: "exec-json.jsonl", line: 3, eventId: "item_1", resultLine: 4, resultEventId: "item_1" });
+    expect(run!.steps[2]!.isError).toBe(false);
+    expect(run!.steps[3]!.output).toEqual({ hits: 2 });
+    expect(RunSchema.parse(run)).toBeTruthy();
+  });
+
+  it("handles turn_aborted interrupts, permission denials, fallback user messages, and truncated lines", () => {
+    const rollout = [
+      JSON.stringify({ timestamp: "2026-10-02T11:00:00Z", type: "session_meta", payload: { id: "s-edge", cwd: "/repo" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:01Z", type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Deploy the release" }] } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:02Z", type: "response_item", payload: { type: "function_call", name: "shell_command", arguments: JSON.stringify({ command: "git push --force origin main" }), call_id: "c1" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:03Z", type: "response_item", payload: { type: "function_call_output", call_id: "c1", output: "exec command rejected by user. user said: never force push" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:04Z", type: "response_item", payload: { type: "function_call", name: "shell_command", arguments: JSON.stringify({ command: "curl https://example.com" }), call_id: "c2" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:05Z", type: "response_item", payload: { type: "function_call_output", call_id: "c2", output: "Command blocked by sandbox policy" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:06Z", type: "response_item", payload: { type: "function_call", name: "shell", arguments: JSON.stringify({ command: ["bash", "-lc", "npm run build"] }), call_id: "c3" } }),
+      JSON.stringify({ timestamp: "2026-10-02T11:00:07Z", type: "event_msg", payload: { type: "turn_aborted", reason: "interrupted" } }),
+      '{"timestamp":"2026-10-02T11:00:08Z","type":"event_msg',
+    ].join("\n");
+
+    const [run] = parseTrace(rollout);
+    expect(run!.instruction).toBe("Deploy the release");
+    expect(run!.truncated).toBe(true);
+    expect(run!.steps.map((s) => s.signature)).toEqual(["shell_command(git push)", "shell_command(curl)", "shell(npm run)"]);
+    expect(run!.steps[0]!.decision).toEqual({ verdict: "deny", by: "human", reason: "never force push" });
+    expect(blockBasis(run!.steps[0]!)).toBe("observed");
+    expect(run!.steps[1]!.decision).toEqual({ verdict: "deny", by: "policy" });
+    expect(blockBasis(run!.steps[1]!)).toBe("observed");
+    expect(run!.steps[2]!.nonExecution).toBe("interrupted");
+    expect(run!.steps[2]!.decision).toBeUndefined();
+    expect(blockBasis(run!.steps[2]!)).toBeUndefined();
+  });
+
+  it("detects only Codex traces and does not collide with other formats", () => {
+    const codexAdapter = adapters.find((a) => a.name === "codex")!;
+    expect(codexAdapter.detect(fx("codex/rollout-session.jsonl"))).toBe(true);
+    expect(codexAdapter.detect(fx("codex/exec-json.jsonl"))).toBe(true);
+    for (const other of [fx("claude-code/run-1.jsonl"), fx("otel/weather-agent.otlp.json"), fx("native/research-run.ledring.json"), fx("trust/decisions.jsonl"), "hello"]) {
+      expect(codexAdapter.detect(other)).toBe(false);
+    }
+  });
+});
+
 describe("parseTrace", () => {
   it("lists the available adapters", () => {
-    expect(adapters.map((a) => a.name)).toEqual(["claude-code", "otel-genai", "ledring-decisions", "ledring-trace"]);
+    expect(adapters.map((a) => a.name)).toEqual(["claude-code", "codex", "otel-genai", "ledring-decisions", "ledring-trace"]);
   });
 
   it("can be forced to one adapter", () => {

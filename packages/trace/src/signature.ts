@@ -1,4 +1,4 @@
-const SHELL_TOOLS = new Set(["bash", "shell", "exec_command", "run_shell", "terminal", "run_terminal_cmd"]);
+const SHELL_TOOLS = new Set(["bash", "shell", "shell_command", "exec_command", "run_shell", "terminal", "run_terminal_cmd"]);
 const TWO_WORD = new Set(["npm", "pnpm", "yarn", "bun", "npx", "git", "gh", "cargo", "go", "docker", "kubectl", "pip", "uv", "make", "python", "python3", "node"]);
 const PATH_KEYS = ["file_path", "path", "notebook_path", "filename", "file"];
 
