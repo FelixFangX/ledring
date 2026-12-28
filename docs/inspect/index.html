@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LEDRING — Local Trace Inspector (0 bytes uploaded)</title>
-<meta name="description" content="Inspect Claude Code .jsonl, OTel GenAI .json, and ledring.trace.v1 files locally in your browser. Zero bytes uploaded.">
+<meta name="description" content="Inspect Claude Code .jsonl, OpenAI Codex CLI .jsonl, OTel GenAI .json, and ledring.trace.v1 files locally in your browser. Zero bytes uploaded.">
 <link rel="canonical" href="https://play.ledring.dev/inspect/">
 <script>
 var q=new URLSearchParams(location.search).get('lang'),l;
@@ -161,10 +161,10 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
         <span class="pill"><span class="pill-dot" aria-hidden="true"></span><span data-i18n="zero_bytes">0 bytes uploaded</span></span>
       </p>
       <h1 id="page-title" data-i18n="title">Drop a trace. Keep it local.</h1>
-      <p class="lead" data-i18n="lead">Inspect Claude Code .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.</p>
+      <p class="lead" data-i18n="lead">Inspect Claude Code .jsonl, OpenAI Codex CLI .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.</p>
     </div>
     <div class="cli-hint">
-      <div data-i18n="cli_label">Or from your terminal (auto-discovers latest ~/.claude/projects/):</div>
+      <div data-i18n="cli_label">Or from your terminal (auto-discovers latest Claude Code or Codex session):</div>
       <strong>npx ledring@beta flowchart</strong>
     </div>
   </section>
@@ -172,7 +172,7 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
   <section class="dropzone-wrap" aria-label="Trace file dropzone">
     <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-describedby="dropzone-sub">
       <div class="dropzone-title" data-i18n="drop_title">Drop one or more .jsonl / .json trace files here</div>
-      <div id="dropzone-sub" class="dropzone-sub" data-i18n="drop_sub">Supports Claude Code session JSONL (~/.claude/projects/&lt;project&gt;/*.jsonl), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.</div>
+      <div id="dropzone-sub" class="dropzone-sub" data-i18n="drop_sub">Supports Claude Code (~/.claude/projects/**/*.jsonl), OpenAI Codex CLI (~/.codex/sessions/**/*.jsonl &amp; codex exec --json), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.</div>
       <div class="actions">
         <label class="btn btn-primary" for="file-input" data-i18n="btn_choose">Choose files</label>
         <input id="file-input" class="sr-only" type="file" multiple accept=".jsonl,.json,application/json,text/plain">
@@ -268,10 +268,10 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
       eyebrow: 'LOCAL TRACE INSPECTOR',
       zero_bytes: '0 bytes uploaded',
       title: 'Drop a trace. Keep it local.',
-      lead: 'Inspect Claude Code .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.',
-      cli_label: 'Or from your terminal (auto-discovers latest ~/.claude/projects/):',
+      lead: 'Inspect Claude Code .jsonl, OpenAI Codex CLI .jsonl, OTel GenAI .json, or ledring.trace.v1 files directly in your browser. Branch tree, drift score, and Red Wall verdicts run 100% offline.',
+      cli_label: 'Or from your terminal (auto-discovers latest Claude Code or Codex session):',
       drop_title: 'Drop one or more .jsonl / .json trace files here',
-      drop_sub: 'Supports Claude Code session JSONL (~/.claude/projects/<project>/*.jsonl), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.',
+      drop_sub: 'Supports Claude Code (~/.claude/projects/**/*.jsonl), OpenAI Codex CLI (~/.codex/sessions/**/*.jsonl & codex exec --json), OTel GenAI OTLP/JSON, and ledring.trace.v1. Parsed locally in memory — zero network upload.',
       btn_choose: 'Choose files',
       btn_sample: 'Load sample trace',
       btn_clear: 'Clear',
@@ -304,10 +304,10 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
       eyebrow: '本地轨迹检查器',
       zero_bytes: '零字节上传',
       title: '拖入轨迹，全程本地。',
-      lead: '在浏览器内直接解析 Claude Code .jsonl、OTel GenAI .json 或 ledring.trace.v1 文件。分支树、偏移分与 Red Wall 判定均 100% 离线运行。',
-      cli_label: '或在终端运行（自动发现最新的 ~/.claude/projects/）：',
+      lead: '在浏览器内直接解析 Claude Code .jsonl、OpenAI Codex CLI .jsonl、OTel GenAI .json 或 ledring.trace.v1 文件。分支树、偏移分与 Red Wall 判定均 100% 离线运行。',
+      cli_label: '或在终端运行（自动发现最新的 Claude Code 或 Codex 会话）：',
       drop_title: '将一个或多个 .jsonl / .json 轨迹文件拖放到此处',
-      drop_sub: '支持 Claude Code 会话 JSONL（~/.claude/projects/<project>/*.jsonl）、OTel GenAI OTLP/JSON 与 ledring.trace.v1。纯内存本地解析，不上传任何数据。',
+      drop_sub: '支持 Claude Code（~/.claude/projects/**/*.jsonl）、OpenAI Codex CLI（~/.codex/sessions/**/*.jsonl 与 codex exec --json）、OTel GenAI OTLP/JSON 与 ledring.trace.v1。纯内存本地解析，不上传任何数据。',
       btn_choose: '选择文件',
       btn_sample: '加载示例轨迹',
       btn_clear: '清空',

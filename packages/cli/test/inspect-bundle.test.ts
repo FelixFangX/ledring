@@ -62,4 +62,24 @@ describe("docs/inspect client-side bundle", () => {
     expect(res.errors[0]?.file).toBe("bad.txt");
     expect(res.flowchartHtml).toContain('lang="zh-CN"');
   });
+
+  it("parses OpenAI Codex CLI rollout session and codex exec --json JSONL traces in-browser", () => {
+    const api = loadBundle();
+    const rollout = readFileSync(`${root}fixtures/codex/rollout-session.jsonl`, "utf8");
+    const execJson = readFileSync(`${root}fixtures/codex/exec-json.jsonl`, "utf8");
+    const res = api.inspectTraces(
+      [
+        { name: "rollout-session.jsonl", text: rollout },
+        { name: "exec-json.jsonl", text: execJson },
+      ],
+      { lang: "en", title: "Codex traces" },
+    );
+    expect(res.errors).toEqual([]);
+    expect(res.runs).toHaveLength(2);
+    expect(res.tree?.schema).toBe("ledring.branch-tree.v1");
+    expect(res.flowchartHtml).toContain("<!doctype html>");
+    expect(res.flowchartHtml).toContain("Codex traces");
+    expect(res.instability).toHaveLength(2);
+    expect(res.redwall?.schema).toBe("ledring.redwall.v1");
+  });
 });
