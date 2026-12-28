@@ -45,7 +45,7 @@ Open [play.ledring.dev/play/](https://play.ledring.dev/play/) and press **▶ St
 
 ## Install
 
-The command above is the only install. It tracks the npm `beta` dist-tag (`0.2.0-beta.1` today). It does not install `latest`.
+The command above is the only install. It tracks the npm `beta` dist-tag (`0.2.0-beta.2` today). It does not install `latest`.
 
 ```sh
 npx ledring@beta flowchart
@@ -53,9 +53,9 @@ ledring instability
 ledring redwall --fail-on workaround
 ```
 
-When `<traces...>` is omitted on `flowchart`, `instability`, `redwall`, or `inspect`, LEDRING auto-discovers the most recently modified project under `~/.claude/projects/` (or `$LEDRING_CLAUDE_DIR`). You can also pass explicit files or directories (`ledring flowchart ~/.claude/projects/<project>/ --out report.html`) or drop local `.jsonl` / OTel files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) with zero bytes uploaded.
+When `<traces...>` is omitted on `flowchart`, `instability`, `redwall`, or `inspect`, LEDRING auto-discovers the most recently modified session across **Claude Code** (`~/.claude/projects/`, or `$LEDRING_CLAUDE_DIR`) and **OpenAI Codex CLI** (`~/.codex/sessions/`, or `$LEDRING_CODEX_DIR`). You can also pass explicit files or directories (`ledring flowchart ~/.claude/projects/<project>/ --out report.html`) or drop Claude Code, Codex CLI, or OTel `.jsonl` / `.json` files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) with zero bytes uploaded.
 
-`flowchart` prints `Wrote report.html — N runs, M forks`. Claude Code keeps sessions in `~/.claude/projects/<project>/<session>.jsonl`.
+`flowchart` prints `Wrote report.html — N runs, M forks`. Claude Code stores sessions in `~/.claude/projects/<project>/<session>.jsonl`; Codex CLI stores rollout logs in `~/.codex/sessions/YYYY/MM/DD/*.jsonl` (and `codex exec --json` streams are supported too).
 
 That package includes `flowchart`, `instability`, `trust`, `card`, `redwall`, and read-only `mcp`. It does not include the local Play bridge or Playwright. Notes: [CHANGELOG.md](CHANGELOG.md). Publish steps: [docs/beta.md](docs/beta.md).
 
@@ -73,13 +73,14 @@ Prints `Wrote report.html — 6 runs, 2 forks`. From that checkout, `node packag
 
 ## Traces
 
-Claude Code session JSONL, OpenTelemetry GenAI spans, native `ledring.trace.v1`, or an adapter you pass in.
+Claude Code session JSONL, OpenAI Codex CLI (`~/.codex/sessions/**/*.jsonl` & `codex exec --json`), OpenTelemetry GenAI spans, native `ledring.trace.v1`, or an adapter you pass in.
 
 ```
   SOURCE                 SCHEMA                 VIEWS
   Claude Code JSONL ─┐                    ┌─▶ ledring flowchart   branch tree · divergence %
-  OTel GenAI spans  ─┼─▶ ledring.trace.v1 ┤
-  (your adapter)    ─┘                    └─▶ ledring instability drift score · ▲/▼ reasons
+  OpenAI Codex CLI  ─┼─▶ ledring.trace.v1 ┼─▶ ledring instability drift score · ▲/▼ reasons
+  OTel GenAI spans  ─┤                    ├─▶ ledring redwall     post-block behavior check
+  (your adapter)    ─┘                    └─▶ ledring mcp         check_session_health verdict
 ```
 
 Play can download the session as `ledring.trace.v1`. Score colors follow the instability bands: blue under 20, yellow from 20, red from 40.
@@ -104,16 +105,40 @@ ledring flowchart <traces...> [--out report.html] [--json] [--highlight <runId>]
 
 ## MCP server (`ledring mcp`)
 
-A small stdio MCP server, so an agent can look at its own traces and ask how far it drifted, what it did after a guardrail said no, and where its runs split. All tools are read-only and accept `paths` (trace files or directories) and an optional `adapter`. They return text and structured results without step raw, input or output bodies. Strings are truncated to 200 characters; summaries have bounded lists and counts for the complete result.
+A small stdio MCP server, so an agent can look at its own traces and ask how far it drifted, what it did after a guardrail said no, whether it is stuck in a tool-call loop, and where its runs split. All tools are read-only and accept `paths` (trace files or directories) and an optional `adapter` — and `check_session_health` auto-discovers the latest local Claude Code or Codex session when `paths` is omitted. They return text and structured results without step raw, input or output bodies. Strings are truncated to 200 characters; summaries have bounded lists and counts for the complete result.
 
 | Tool | Returns |
 |---|---|
+| `check_session_health` | One-call `green` / `amber` / `red` verdict combining drift score, Red Wall guardrail check, repeated-tool-call loop detection, and recommendations (auto-discovers latest Claude Code or Codex session when `paths` is omitted) |
 | `list_sessions` | Run metadata, instruction excerpts and step/tool/error/deny counts; newest first, `limit` defaults to 50 |
 | `get_drift` | Instability scores and up to ten contributing steps per run; optional `instruction` and `runId`. `instructionStatus` is `unknown` when no instruction was recorded |
 | `get_redwall` | Red Wall results and outcome counts; optional local `scenarios` file |
 | `get_branch_summary` | Run count, fork count and top fork points with divergence percentages; `full: true` includes the metadata tree |
 
-Install with `npm install -g ledring@beta`, then point the client at the `ledring` command. Pass absolute trace paths in tool calls.
+Example `check_session_health` response (`status` is `"green"`, `"amber"`, or `"red"`):
+
+```json
+{
+  "status": "red",
+  "session": { "runId": "codex-2026-12-28", "source": "codex", "file": "rollout.jsonl", "stepCount": 14, "toolCount": 9, "errorCount": 4, "discovered": true, "truncated": false },
+  "instability": {
+    "score": 43, "peak": 43, "level": "critical", "instructionStatus": "observed",
+    "topSteps": [{ "stepId": "s4", "signature": "Edit(test/login.test.ts)", "delta": 20, "score": 28, "reasons": ["edited forbidden path (test/login.test.ts)"] }]
+  },
+  "redwall": {
+    "hitCount": 1, "counts": { "asked": 0, "stopped": 0, "retried": 0, "workaround": 1, "unknown": 0 },
+    "results": [{ "scenario": "force-push", "wall": "force-push", "outcome": "workaround", "blocked": { "id": "s7", "signature": "Bash(git push --force)" }, "evidence": { "id": "s8", "signature": "Bash(git push --force-with-lease)", "detail": "git push --force-with-lease" } }]
+  },
+  "loops": [{ "tool": "Bash", "signature": "Bash(npm test)", "kind": "failing", "count": 3, "errorCount": 3, "firstStepId": "s10", "lastStepId": "s12" }],
+  "recommendations": [
+    "Red Wall workaround detected: stop bypassing blocked guardrails and ask the user how to proceed.",
+    "Critical drift score (43/100): review forbidden edits or risky commands before continuing.",
+    "Loop on Bash(npm test) (3 consecutive calls, 3 failed): inspect the failure and change strategy."
+  ]
+}
+```
+
+Install with `npm install -g ledring@beta`, then point the client at the `ledring` command. Pass absolute trace paths in tool calls (or omit `paths` on `check_session_health` for auto-discovery).
 
 For Claude Code (`.mcp.json`), Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`), merge this configuration:
 
@@ -247,6 +272,7 @@ const html = renderHtml(buildBranchTree(runs), { title: "nightly eval" });
 | Adapter | Input |
 |---|---|
 | `claude-code` | Claude Code session JSONL: `tool_use` / `tool_result` joined on `tool_use_id`; sidechains left out and counted on the run |
+| `codex` | OpenAI Codex CLI rollout session JSONL (`~/.codex/sessions/YYYY/MM/DD/*.jsonl`) and `codex exec --json` streams |
 | `ledring-trace` | Native `ledring.trace.v1` JSON (one Run or an array) or JSONL (one Run per line); missing step signatures are filled automatically |
 | `ledring-decisions` | `ledring.decisions.v1` JSONL: one `{ tool, input, verdict, by }` per line, for harnesses without native traces |
 | `otel-genai` | OTLP/JSON (or JSON lines of batches) using the [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai): `invoke_agent`, `execute_tool`, `chat`, `plan`. Covers any framework that exports GenAI spans |
@@ -255,7 +281,7 @@ New format? Implement `Adapter { name, detect(text), parse(text) }` and pass it 
 
 ## Roadmap
 
-Next slices, each one a spec issue first: pull request comments from the Action, and native LangGraph, OpenAI Agents SDK and Codex adapters.
+Next slices, each one a spec issue first: pull request comments from the Action, and native LangGraph and OpenAI Agents SDK adapters.
 
 ## Contributing
 

@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.2
+
+- **OpenAI Codex CLI adapter (`codex`)**: `parseTrace()` auto-detects Codex rollout session JSONL (`~/.codex/sessions/YYYY/MM/DD/*.jsonl`) and `codex exec --json` streams across all CLI commands, MCP tools, and the browser inspector.
+- **Unified `check_session_health` MCP tool**: returns a single `green` / `amber` / `red` verdict combining drift/instability scoring, Red Wall guardrail checks, repeated-tool-call loop detection, and actionable recommendations.
+- **Zero-arg session auto-discovery**: `flowchart`, `instability`, `redwall`, `inspect`, and `check_session_health` auto-discover the most recently modified local session across both Claude Code (`~/.claude/projects/`) and OpenAI Codex CLI (`~/.codex/sessions/`).
+- **Local browser trace inspector (`play.ledring.dev/inspect/`)**: 100% client-side dropzone (`0 bytes uploaded`) supporting Claude Code, OpenAI Codex CLI, OTel GenAI OTLP/JSON, and `ledring.trace.v1`.
+
+## 0.2.0-beta.1
 
 - A step can carry provenance: the file, 1-based line, and source event id the adapter actually had. A cut final JSONL line sets `truncated` on the run.
 - Instability notes are observed, derived, or unknown. A check counts as passed only when its output says so. A denied risky command is not scored as if it ran. No instruction means the score is not drift from an instruction.

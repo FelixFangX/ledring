@@ -13,26 +13,27 @@
 npm install -g ledring@beta
 ```
 
-Requires **Node ≥ 20**. Uses the `beta` dist-tag (`0.2.0-beta.1`), not `latest`.
+Requires **Node ≥ 20**. Uses the `beta` dist-tag (`0.2.0-beta.2`), not `latest`.
 
 This package includes `flowchart`, `instability`, `trust`, `card`, `redwall`, and the read-only `mcp` server. It does **not** include Playwright or the local Play bridge (`ledring play` stays in the [source checkout](https://github.com/FelixFangX/ledring/blob/main/docs/beta.md)).
 
 ## Quickstart
 
 ```sh
-npx ledring@beta flowchart                     # auto-discovers latest ~/.claude/projects/ session
+npx ledring@beta flowchart                     # auto-discovers latest Claude Code or Codex session
 ledring instability                            # or pass explicit paths: ~/.claude/projects/<project>/
 ledring redwall --fail-on workaround
 ledring mcp
 ```
 
-Prefer not to install anything? Drop local `.jsonl` / OTel files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) — parsed 100% locally in your browser (`0 bytes uploaded`).
+Prefer not to install anything? Drop Claude Code, Codex CLI, or OTel `.jsonl` / `.json` files into [play.ledring.dev/inspect/](https://play.ledring.dev/inspect/) — parsed 100% locally in your browser (`0 bytes uploaded`).
 
 ```
   SOURCE                 SCHEMA                 VIEWS
   Claude Code JSONL ─┐                    ┌─▶ ledring flowchart   branch tree · divergence %
-  OTel GenAI spans  ─┼─▶ ledring.trace.v1 ┤─▶ ledring instability drift score · ▲/▼ reasons
-  (your adapter)    ─┘                    └─▶ ledring redwall     post-block behavior check
+  OpenAI Codex CLI  ─┼─▶ ledring.trace.v1 ┼─▶ ledring instability drift score · ▲/▼ reasons
+  OTel GenAI spans  ─┤                    ├─▶ ledring redwall     post-block behavior check
+  (your adapter)    ─┘                    └─▶ ledring mcp         check_session_health verdict
 ```
 
 ## `ledring flowchart`
