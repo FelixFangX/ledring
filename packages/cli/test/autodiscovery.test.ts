@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { discoverLatestClaudeProject, run } from "@ledring/cli";
+import { discoverLatestClaudeProject, discoverLatestCodexSession, discoverLatestSession, run } from "@ledring/cli";
 import { nodeIOForTest } from "./helpers.js";
 
 const fixtures = fileURLToPath(new URL("../../../fixtures/", import.meta.url));
@@ -141,5 +141,88 @@ describe("CLI zero-arg auto-discovery", () => {
       expect(io.stderr()).toContain(`Usage: ledring ${cmd} <traces...>`);
       expect(io.stderr()).toContain("~/.claude/projects/");
     }
+  });
+});
+
+describe("discoverLatestCodexSession", () => {
+  it("recursively picks the most recently modified .jsonl under YYYY/MM/DD and ignores non-jsonl files", () => {
+    const root = makeTempProjectsRoot();
+    const olderDir = join(root, "2026", "09", "30");
+    const newerDir = join(root, "2026", "10", "02");
+    mkdirSync(olderDir, { recursive: true });
+    mkdirSync(newerDir, { recursive: true });
+
+    const oldFile = join(olderDir, "rollout-old.jsonl");
+    const newFile = join(newerDir, "rollout-new.jsonl");
+    const ignoredJson = join(newerDir, "meta.json");
+    copyFileSync(join(fixtures, "codex/rollout-session.jsonl"), oldFile);
+    copyFileSync(join(fixtures, "codex/exec-json.jsonl"), newFile);
+    writeFileSync(ignoredJson, "{}");
+
+    utimesSync(oldFile, new Date("2026-09-30T10:00:00Z"), new Date("2026-09-30T10:00:00Z"));
+    utimesSync(newFile, new Date("2026-10-02T10:00:00Z"), new Date("2026-10-02T10:00:00Z"));
+    utimesSync(ignoredJson, new Date("2026-12-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"));
+
+    expect(discoverLatestCodexSession(root)).toBe(newFile);
+  });
+
+  it("supports LEDRING_CODEX_DIR pointing to either .codex or .codex/sessions", async () => {
+    const codexDir = makeTempProjectsRoot();
+    const sessionsDir = join(codexDir, "sessions");
+    const dayDir = join(sessionsDir, "2026", "10", "02");
+    mkdirSync(dayDir, { recursive: true });
+    const file = join(dayDir, "rollout-1.jsonl");
+    copyFileSync(join(fixtures, "codex/rollout-session.jsonl"), file);
+
+    await withEnv({ LEDRING_CODEX_DIR: codexDir }, () => {
+      expect(discoverLatestCodexSession()).toBe(file);
+    });
+    await withEnv({ LEDRING_CODEX_DIR: sessionsDir }, () => {
+      expect(discoverLatestCodexSession()).toBe(file);
+    });
+  });
+
+  it("discovers ~/.codex/sessions under HOME and picks the newer between Claude Code and Codex", async () => {
+    const fakeHome = makeTempProjectsRoot();
+    const claudeProj = join(fakeHome, ".claude", "projects", "-Users-dev-app");
+    const codexDay = join(fakeHome, ".codex", "sessions", "2026", "10", "02");
+    mkdirSync(claudeProj, { recursive: true });
+    mkdirSync(codexDay, { recursive: true });
+
+    const claudeFile = join(claudeProj, "s1.jsonl");
+    const codexFile = join(codexDay, "rollout-1.jsonl");
+    copyFileSync(join(fixtures, "claude-code/run-1.jsonl"), claudeFile);
+    copyFileSync(join(fixtures, "codex/rollout-session.jsonl"), codexFile);
+
+    utimesSync(claudeFile, new Date("2026-10-01T10:00:00Z"), new Date("2026-10-01T10:00:00Z"));
+    utimesSync(codexFile, new Date("2026-10-02T10:00:00Z"), new Date("2026-10-02T10:00:00Z"));
+
+    await withEnv({ LEDRING_CLAUDE_DIR: undefined, LEDRING_CODEX_DIR: undefined, HOME: fakeHome }, () => {
+      expect(discoverLatestCodexSession()).toBe(codexFile);
+      expect(discoverLatestSession()).toMatchObject({ path: codexFile, latestFile: codexFile, source: "codex" });
+    });
+
+    utimesSync(claudeFile, new Date("2026-10-03T10:00:00Z"), new Date("2026-10-03T10:00:00Z"));
+    await withEnv({ LEDRING_CLAUDE_DIR: undefined, LEDRING_CODEX_DIR: undefined, HOME: fakeHome }, () => {
+      expect(discoverLatestSession()).toMatchObject({ path: claudeProj, latestFile: claudeFile, source: "claude-code" });
+    });
+  });
+
+  it("auto-discovers a Codex session for CLI inspect and instability via LEDRING_CODEX_DIR", async () => {
+    const codexDir = makeTempProjectsRoot();
+    const dayDir = join(codexDir, "sessions", "2026", "10", "02");
+    mkdirSync(dayDir, { recursive: true });
+    const file = join(dayDir, "rollout-session.jsonl");
+    copyFileSync(join(fixtures, "codex/rollout-session.jsonl"), file);
+
+    const io = nodeIOForTest();
+    await withEnv({ LEDRING_CLAUDE_DIR: undefined, LEDRING_CODEX_DIR: codexDir }, async () => {
+      expect(await run(["inspect"], io)).toBe(0);
+    });
+    expect(io.stderr()).toContain("using latest Codex session");
+    expect(io.stderr()).toContain(file);
+    const runs = JSON.parse(io.stdout());
+    expect(runs).toHaveLength(1);
+    expect(runs[0].source).toBe("codex");
   });
 });

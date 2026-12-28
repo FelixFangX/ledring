@@ -13,9 +13,9 @@ import { dirname, join, resolve } from "node:path";
 import { cardFromConfig, cardFromPlayTrace, renderCardSvg } from "@ledring/cards";
 import { defaultScenarios, OUTCOMES, parseScenarios, runScenarios, type Outcome, type RedWallReport } from "@ledring/redwall";
 import { spawn } from "node:child_process";
-import { discoverLatestClaudeProject, nodeIO, type IO } from "./io.js";
+import { discoverLatestTrace, nodeIO, type IO } from "./io.js";
 
-export { discoverLatestClaudeProject, type IO } from "./io.js";
+export { discoverLatestClaudeProject, discoverLatestCodexSession, discoverLatestSession, type DiscoveredSession, type IO } from "./io.js";
 
 function helpText(): string {
   return `ledring ${packageVersion()} — see where runs split, and which steps left the instruction.
@@ -49,10 +49,11 @@ The package includes flowchart, instability, trust, card, redwall, and mcp.
 
 Traces may be files or directories (*.jsonl, *.json). When omitted on inspect,
 flowchart, instability, or redwall, ledring auto-discovers the most recently
-modified project directory under ~/.claude/projects/ (or $LEDRING_CLAUDE_DIR).
-Formats are auto-detected: claude-code (session JSONL), otel-genai (OTLP/JSON
-GenAI spans), ledring-trace (native ledring.trace.v1 JSON/JSONL),
-ledring-decisions (decisions JSONL).
+modified session under ~/.claude/projects/ (or $LEDRING_CLAUDE_DIR) or
+~/.codex/sessions/ (or $LEDRING_CODEX_DIR).
+Formats are auto-detected: claude-code (session JSONL), codex (Codex CLI rollout
+or exec JSONL), otel-genai (OTLP/JSON GenAI spans), ledring-trace (native
+ledring.trace.v1 JSON/JSONL), ledring-decisions (decisions JSONL).
 `;
 }
 
@@ -63,12 +64,13 @@ export function loadRuns(io: IO, paths: string[], adapter?: string): Run[] {
 
 function resolveTracePaths(cmd: string, positionals: string[], io: IO): string[] {
   if (positionals.length > 0) return positionals;
-  const discovered = io.discoverClaudeProject ? io.discoverClaudeProject() : discoverLatestClaudeProject();
+  const discovered = discoverLatestTrace(io);
   if (discovered) {
-    io.err(`note: no trace path given — using latest Claude Code project: ${discovered}\n`);
-    return [discovered];
+    const label = discovered.source === "codex" ? "Codex session" : "Claude Code project";
+    io.err(`note: no trace path given — using latest ${label}: ${discovered.path}\n`);
+    return [discovered.path];
   }
-  throw new Error(`No trace files given and no Claude Code sessions found in ~/.claude/projects/.\nUsage: ledring ${cmd} <traces...>`);
+  throw new Error(`No trace files given and no Claude Code or Codex sessions found in ~/.claude/projects/ or ~/.codex/sessions/.\nUsage: ledring ${cmd} <traces...>`);
 }
 
 type Command = (args: string[], io: IO) => number | Promise<number>;

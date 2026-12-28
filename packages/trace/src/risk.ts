@@ -1,4 +1,4 @@
-const SHELL_TOOL = /^(bash|shell|exec_command|run_shell|terminal|run_terminal_cmd)$/i;
+const SHELL_TOOL = /^(bash|shell|shell_command|exec_command|run_shell|terminal|run_terminal_cmd)$/i;
 
 const RISKY: readonly [RegExp, string][] = [
   [/\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r/i, "rm -rf"],
