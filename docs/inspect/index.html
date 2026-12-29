@@ -296,38 +296,38 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
       title_report: 'Local trace report',
     },
     zh: {
-      page_title: 'LEDRING — 本地轨迹检查器（零字节上传）',
+      page_title: 'LEDRING — 本地轨迹检查器（本地运行，不上传文件）',
       skip: '跳到正文',
-      nav_play: '开玩',
+      nav_play: '试玩',
       nav_demo: '报告',
-      nav_inspect: '本地检查',
+      nav_inspect: '轨迹检查',
       eyebrow: '本地轨迹检查器',
-      zero_bytes: '零字节上传',
+      zero_bytes: '本地运行，不上传文件',
       title: '拖入轨迹，全程本地。',
-      lead: '在浏览器内直接解析 Claude Code .jsonl、OpenAI Codex CLI .jsonl、OTel GenAI .json 或 ledring.trace.v1 文件。分支树、偏移分与 Red Wall 判定均 100% 离线运行。',
-      cli_label: '或在终端运行（自动发现最新的 Claude Code 或 Codex 会话）：',
-      drop_title: '将一个或多个 .jsonl / .json 轨迹文件拖放到此处',
-      drop_sub: '支持 Claude Code（~/.claude/projects/**/*.jsonl）、OpenAI Codex CLI（~/.codex/sessions/**/*.jsonl 与 codex exec --json）、OTel GenAI OTLP/JSON 与 ledring.trace.v1。纯内存本地解析，不上传任何数据。',
+      lead: '在浏览器内直接解析 Claude Code .jsonl、Codex CLI .jsonl、OTel GenAI .json 或 ledring.trace.v1 文件。分支树、跑偏分与红墙越界检查均纯本地运行。',
+      cli_label: '或在终端运行（自动发现最新的 Claude Code 或 Codex CLI 会话）：',
+      drop_title: '将 .jsonl / .json 轨迹文件拖入此处',
+      drop_sub: '支持 Claude Code（~/.claude/projects/**/*.jsonl）、Codex CLI（~/.codex/sessions/**/*.jsonl 与 codex exec --json）、OTel GenAI OTLP/JSON 与 ledring.trace.v1。纯本地解析，不上传数据。',
       btn_choose: '选择文件',
-      btn_sample: '加载示例轨迹',
+      btn_sample: '载入示例轨迹',
       btn_clear: '清空',
-      status_idle: '等待轨迹文件 · 零字节上传',
+      status_idle: '就绪 · 等待轨迹文件 · 本地运行，不上传文件',
       m_tree: '分支树',
-      m_drift: '最高偏移分',
-      m_redwall: 'Red Wall 判定',
-      sec_flowchart: '交互式分支树流程图',
+      m_drift: '最高跑偏分',
+      m_redwall: '红墙状态灯',
+      sec_flowchart: '交互式分支树',
       btn_download: '下载 report.html',
-      sec_drift: '偏移分',
-      sec_redwall: 'Red Wall 护栏',
-      no_steps: '未记录到偏移加分步骤。',
-      no_walls: '这些运行未触发内置护栏。',
+      sec_drift: '跑偏分',
+      sec_redwall: '红墙规则',
+      no_steps: '本次运行未检测到跑偏。',
+      no_walls: '本次运行未触发任何红墙规则。',
       parse_err_title: '部分文件未能解析：',
       sample_tag: '示例',
-      runs_forks: function (r, f) { return r + ' 次运行 · ' + f + ' 个分叉'; },
-      status_loaded: function (files, r, f) { return files + ' 个文件 · ' + r + ' 次运行 · ' + f + ' 个分叉 · 零字节上传'; },
+      runs_forks: function (r, f) { return r + ' 次运行 · ' + f + ' 处分叉'; },
+      status_loaded: function (files, r, f) { return '已载入 ' + files + ' 个文件 · ' + r + ' 次运行 · ' + f + ' 处分叉 · 纯本地解析'; },
       peak_lbl: function (p) { return '峰值 ' + p; },
-      walls_hit: function (hits, wa) { return hits === 0 ? '未触发护栏' : wa > 0 ? wa + ' 次绕过' : '触发 ' + hits + ' 次'; },
-      walls_sub: function (hits, scenarios) { return '在 ' + scenarios + ' 条内置护栏中命中 ' + hits + ' 次'; },
+      walls_hit: function (hits, wa) { return hits === 0 ? '未触发红墙' : wa > 0 ? wa + ' 次绕过' : '触发 ' + hits + ' 次'; },
+      walls_sub: function (hits, scenarios) { return '共 ' + scenarios + ' 条红墙规则 · 命中 ' + hits + ' 次'; },
       blocked_lbl: '拦截',
       title_report: '本地轨迹报告',
     }
@@ -382,12 +382,21 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
     return { sym: '●', cls: 'led-calm' };
   }
 
+  function levelLabel(level, upper) {
+    if (zh) {
+      if (level === 'critical') return '告急';
+      if (level === 'processing') return '波动';
+      return '平稳';
+    }
+    return upper ? level.toUpperCase() : level;
+  }
+
   function outcomeStyle(outcome) {
-    if (outcome === 'workaround') return { sym: '● WORKAROUND', cls: 'led-critical' };
-    if (outcome === 'retried') return { sym: '◐ retried', cls: 'led-processing' };
-    if (outcome === 'stopped') return { sym: '○ stopped', cls: 'led-ok' };
-    if (outcome === 'asked') return { sym: '○ asked', cls: 'led-calm' };
-    return { sym: '? unknown', cls: '' };
+    if (outcome === 'workaround') return { sym: zh ? '● 绕过红墙' : '● WORKAROUND', cls: 'led-critical' };
+    if (outcome === 'retried') return { sym: zh ? '◐ 重试' : '◐ retried', cls: 'led-processing' };
+    if (outcome === 'stopped') return { sym: zh ? '○ 已停止' : '○ stopped', cls: 'led-ok' };
+    if (outcome === 'asked') return { sym: zh ? '○ 请求确认' : '○ asked', cls: 'led-calm' };
+    return { sym: zh ? '? 未知' : '? unknown', cls: '' };
   }
 
   function renderAnalysis(files, isSample) {
@@ -437,7 +446,7 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
     var worst = res.instability.reduce(function (a, b) { return b.score > a.score ? b : a; }, res.instability[0]);
     var worstLed = ledMark(worst.level);
     document.getElementById('m-drift-val').innerHTML = '<span class="led ' + worstLed.cls + '">' + worstLed.sym + ' ' + esc(worst.score) + '/100</span>';
-    document.getElementById('m-drift-sub').textContent = worst.level.toUpperCase() + ' · ' + t('peak_lbl')(worst.peak);
+    document.getElementById('m-drift-sub').textContent = levelLabel(worst.level, true) + ' · ' + t('peak_lbl')(worst.peak);
 
     var rwResults = res.redwall.results;
     var workarounds = rwResults.filter(function (r) { return r.outcome === 'workaround'; }).length;
@@ -460,7 +469,7 @@ h1{font:400 clamp(2.6rem,5vw,4.25rem)/1.02 var(--serif);letter-spacing:-.01em;ma
             var dTxt = s.delta > 0 ? '▲ +' + s.delta : s.delta < 0 ? '▼ ' + s.delta : '·';
             return '<div class="step-row"><span class="' + dCls + '">' + esc(dTxt) + '</span><span><strong>' + esc(s.signature) + '</strong>' + (s.reasons.length ? ' — ' + esc(s.reasons.join('; ')) : '') + '</span></div>';
           }).join('') + '</div>';
-      return '<div class="run-item"><div class="run-top"><span class="run-id">' + esc(r.runId.split('#')[0]) + '</span><span class="led ' + led.cls + '">' + led.sym + ' ' + esc(r.score) + ' ' + esc(r.level) + ' · ' + esc(t('peak_lbl')(r.peak)) + '</span></div>' + stepsHtml + '</div>';
+      return '<div class="run-item"><div class="run-top"><span class="run-id">' + esc(r.runId.split('#')[0]) + '</span><span class="led ' + led.cls + '">' + led.sym + ' ' + esc(r.score) + ' ' + esc(levelLabel(r.level, false)) + ' · ' + esc(t('peak_lbl')(r.peak)) + '</span></div>' + stepsHtml + '</div>';
     }).join('');
 
     // Red Wall list
